@@ -6,8 +6,8 @@ export default async function handler(req, res) {
     });
   }
 
-  const token = process.env.9282798997:AAH1i6k5_ixutY9Pb_hFwwC__z6bDXMN0zA;
-  const chatId = process.env.7943962299;
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
     return res.status(500).json({
