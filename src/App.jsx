@@ -186,7 +186,7 @@ function App() {
     formData.set('Предварительная стоимость', `${formattedTotal} ₽`)
     formData.set('_subject', 'Новая заявка с сайта РЕМОНТПРО')
 
-    const telegramData = {
+    const requestData = {
       name,
       phone,
       service: services[service].name,
@@ -194,23 +194,32 @@ function App() {
       price: `${formattedTotal} ₽`,
     }
 
-    const [formspreeResult, telegramResult] = await Promise.allSettled([
-      fetch('https://formspree.io/f/mjyrkjjp', {
-        method: 'POST',
-        body: formData,
-        headers: {
-          Accept: 'application/json',
-        },
-      }),
+    const [formspreeResult, telegramResult, sheetsResult] =
+      await Promise.allSettled([
+        fetch('https://formspree.io/f/mjyrkjjp', {
+          method: 'POST',
+          body: formData,
+          headers: {
+            Accept: 'application/json',
+          },
+        }),
 
-      fetch('/api/telegram', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(telegramData),
-      }),
-    ])
+        fetch('/api/telegram', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestData),
+        }),
+
+        fetch('/api/sheets', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestData),
+        }),
+      ])
 
     const formspreeOk =
       formspreeResult.status === 'fulfilled' &&
@@ -220,7 +229,20 @@ function App() {
       telegramResult.status === 'fulfilled' &&
       telegramResult.value.ok
 
-    if (formspreeOk && telegramOk) {
+    const sheetsOk =
+      sheetsResult.status === 'fulfilled' &&
+      sheetsResult.value.ok
+
+    const failedChannels = []
+
+    if (!formspreeOk) failedChannels.push('почта')
+    if (!telegramOk) failedChannels.push('Telegram')
+    if (!sheetsOk) failedChannels.push('Google Sheets CRM')
+
+    const successfulCount = [formspreeOk, telegramOk, sheetsOk]
+      .filter(Boolean).length
+
+    if (successfulCount === 3) {
       setStatus('success')
       setName('')
       setPhone('')
@@ -228,25 +250,17 @@ function App() {
       return
     }
 
-    if (formspreeOk || telegramOk) {
+    if (successfulCount > 0) {
       setStatus('partial')
-
-      if (formspreeOk) {
-        setStatusMessage(
-          'Заявка сохранена через форму, но уведомление в Telegram не доставлено.'
-        )
-      } else {
-        setStatusMessage(
-          'Заявка доставлена в Telegram, но Formspree не подтвердил её получение.'
-        )
-      }
-
+      setStatusMessage(
+        `Заявка доставлена не во все системы. Не сработали: ${failedChannels.join(', ')}.`
+      )
       return
     }
 
     setStatus('error')
     setStatusMessage(
-      'Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.'
+      'Не удалось отправить заявку ни в одну систему. Проверьте соединение и попробуйте ещё раз.'
     )
   }
 
@@ -699,7 +713,7 @@ function App() {
 
                 <p>
                   {status === 'success'
-                    ? 'Заявка принята. Уведомление доставлено в Telegram.'
+                    ? 'Заявка принята: почта, Telegram и CRM получили данные.'
                     : statusMessage}
                 </p>
 
