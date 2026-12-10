@@ -114,13 +114,13 @@ function App() {
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState('idle')
+  const [statusMessage, setStatusMessage] = useState('')
 
   const carouselRef = useRef(null)
   const [carouselPosition, setCarouselPosition] = useState(0)
   const [carouselMax, setCarouselMax] = useState(0)
 
   const total = area * services[service].price
-
   const formattedTotal = total.toLocaleString('ru-RU')
 
   function updateCarousel() {
@@ -168,43 +168,91 @@ function App() {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (status === 'sending' || status === 'success') return
+    if (status === 'sending' || status === 'success' || status === 'partial') {
+      return
+    }
 
     setStatus('sending')
+    setStatusMessage('')
 
     const formData = new FormData(event.currentTarget)
 
     formData.set('Тип ремонта', services[service].name)
     formData.set('Площадь квартиры', `${area} м²`)
-    formData.set('Цена за м²', `${services[service].price.toLocaleString('ru-RU')} ₽`)
+    formData.set(
+      'Цена за м²',
+      `${services[service].price.toLocaleString('ru-RU')} ₽`
+    )
     formData.set('Предварительная стоимость', `${formattedTotal} ₽`)
     formData.set('_subject', 'Новая заявка с сайта РЕМОНТПРО')
 
-    try {
-      const response = await fetch('https://formspree.io/f/mjyrkjjp', {
+    const telegramData = {
+      name,
+      phone,
+      service: services[service].name,
+      area,
+      price: `${formattedTotal} ₽`,
+    }
+
+    const [formspreeResult, telegramResult] = await Promise.allSettled([
+      fetch('https://formspree.io/f/mjyrkjjp', {
         method: 'POST',
         body: formData,
         headers: {
           Accept: 'application/json',
         },
-      })
+      }),
 
-      if (response.ok) {
-        setStatus('success')
-        setName('')
-        setPhone('')
-        setConsent(false)
-        event.currentTarget.reset()
-      } else {
-        setStatus('error')
-      }
-    } catch {
-      setStatus('error')
+      fetch('/api/telegram', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(telegramData),
+      }),
+    ])
+
+    const formspreeOk =
+      formspreeResult.status === 'fulfilled' &&
+      formspreeResult.value.ok
+
+    const telegramOk =
+      telegramResult.status === 'fulfilled' &&
+      telegramResult.value.ok
+
+    if (formspreeOk && telegramOk) {
+      setStatus('success')
+      setName('')
+      setPhone('')
+      setConsent(false)
+      return
     }
+
+    if (formspreeOk || telegramOk) {
+      setStatus('partial')
+
+      if (formspreeOk) {
+        setStatusMessage(
+          'Заявка сохранена через форму, но уведомление в Telegram не доставлено.'
+        )
+      } else {
+        setStatusMessage(
+          'Заявка доставлена в Telegram, но Formspree не подтвердил её получение.'
+        )
+      }
+
+      return
+    }
+
+    setStatus('error')
+    setStatusMessage(
+      'Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.'
+    )
   }
 
   function resetForm() {
     setStatus('idle')
+    setStatusMessage('')
     setName('')
     setPhone('')
     setConsent(false)
@@ -637,14 +685,24 @@ function App() {
           </div>
 
           <form className="contact-form" onSubmit={handleSubmit}>
-            {status === 'success' ? (
+            {status === 'success' || status === 'partial' ? (
               <div className="form-success">
-                <div className="success-icon">✓</div>
-                <h3>Заявка отправлена!</h3>
+                <div className="success-icon">
+                  {status === 'success' ? '✓' : '!'}
+                </div>
+
+                <h3>
+                  {status === 'success'
+                    ? 'Заявка отправлена!'
+                    : 'Заявка отправлена частично'}
+                </h3>
+
                 <p>
-                  Спасибо за обращение. Ваша заявка принята.
-                  Мы свяжемся с вами.
+                  {status === 'success'
+                    ? 'Заявка принята. Уведомление доставлено в Telegram.'
+                    : statusMessage}
                 </p>
+
                 <button
                   type="button"
                   className="button button-outline full-button"
@@ -684,10 +742,26 @@ function App() {
                   required
                 />
 
-                <input type="hidden" name="Тип ремонта" value={services[service].name} />
-                <input type="hidden" name="Площадь квартиры" value={`${area} м²`} />
-                <input type="hidden" name="Цена за м²" value={`${services[service].price} ₽`} />
-                <input type="hidden" name="Предварительная стоимость" value={`${formattedTotal} ₽`} />
+                <input
+                  type="hidden"
+                  name="Тип ремонта"
+                  value={services[service].name}
+                />
+                <input
+                  type="hidden"
+                  name="Площадь квартиры"
+                  value={`${area} м²`}
+                />
+                <input
+                  type="hidden"
+                  name="Цена за м²"
+                  value={`${services[service].price} ₽`}
+                />
+                <input
+                  type="hidden"
+                  name="Предварительная стоимость"
+                  value={`${formattedTotal} ₽`}
+                />
 
                 <label className="consent-label">
                   <input
@@ -712,7 +786,7 @@ function App() {
 
                 {status === 'error' && (
                   <p className="form-error" role="alert">
-                    Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.
+                    {statusMessage}
                   </p>
                 )}
 
