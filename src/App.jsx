@@ -1,0 +1,318 @@
+
+import { useState } from 'react'
+import './App.css'
+
+const services = [
+  { name: 'Косметический ремонт', price: 4500, description: 'Обновление интерьера без сложной перепланировки' },
+  { name: 'Капитальный ремонт', price: 8500, description: 'Полный комплекс отделочных и строительных работ' },
+  { name: 'Ремонт под ключ', price: 12000, description: 'От черновой отделки до готового интерьера' },
+]
+
+const reviews = [
+  { name: 'Александр', text: 'Работу выполнили аккуратно. Смета была понятной, сроки соблюдены.', detail: 'Квартира 54 м²' },
+  { name: 'Екатерина', text: 'Понравилось, что все этапы согласовывали заранее. Результатом довольны.', detail: 'Квартира 42 м²' },
+  { name: 'Дмитрий', text: 'Хорошая организация работы. Помогли с материалами и решением вопросов.', detail: 'Квартира 68 м²' },
+]
+
+const extraServices = [
+  {
+    number: '01',
+    icon: '⌖',
+    tag: 'ПОПУЛЯРНОЕ',
+    title: 'Выезд на замер',
+    description: 'Осмотр квартиры, замеры помещений и предварительная оценка стоимости ремонта.',
+    price: '1 000 ₽',
+    note: 'Демонстрационная цена',
+  },
+  {
+    number: '02',
+    icon: '✳',
+    tag: 'ПРОЕКТИРОВАНИЕ',
+    title: 'Дизайн-проект',
+    description: 'Планировка, подбор материалов, цветовых решений и визуализация будущего интерьера.',
+    price: 'По запросу',
+    note: 'Стоимость зависит от площади',
+  },
+  {
+    number: '03',
+    icon: '▧',
+    tag: 'ПОДГОТОВКА',
+    title: 'Черновая отделка',
+    description: 'Подготовка стен, пола и потолка. Штукатурка, стяжка и другие подготовительные работы.',
+    price: 'По запросу',
+    note: 'Расчёт после осмотра',
+  },
+  {
+    number: '04',
+    icon: '⌂',
+    tag: 'ФИНИШНЫЙ ЭТАП',
+    title: 'Чистовая отделка',
+    description: 'Покраска, обои, укладка напольных покрытий, установка плинтусов и завершающие работы.',
+    price: 'По запросу',
+    note: 'Расчёт по объёму работ',
+  },
+]
+
+function App() {
+  const [area, setArea] = useState(50)
+  const [service, setService] = useState(1)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [status, setStatus] = useState('idle')
+
+  const total = area * services[service].price
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setStatus('sending')
+
+    const formData = new FormData(event.currentTarget)
+    formData.append('Тип ремонта', services[service].name)
+    formData.append('Площадь квартиры', `${area} м²`)
+    formData.append('Предварительная стоимость', `${total.toLocaleString('ru-RU')} ₽`)
+
+    try {
+      const response = await fetch('https://formspree.io/f/mjyrkjjp', {
+        method: 'POST',
+        body: formData,
+        headers: { Accept: 'application/json' },
+      })
+
+      if (response.ok) {
+        setStatus('success')
+        setName('')
+        setPhone('')
+        event.target.reset()
+      } else {
+        setStatus('error')
+      }
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <div className="site">
+      <header className="header">
+        <a href="#" className="logo">
+          <span className="logo-mark">Р</span>
+          <span>РЕМОНТ<span className="logo-light">ПРО</span></span>
+        </a>
+        <nav className="nav">
+          <a href="#services">Услуги</a>
+          <a href="#calculator">Стоимость</a>
+          <a href="#payment">Дополнительно</a>
+          <a href="#reviews">Отзывы</a>
+          <a href="#contacts">Контакты</a>
+        </nav>
+        <a className="header-phone" href="tel:+73842000000">+7 (3842) 00-00-00</a>
+      </header>
+
+      <main>
+        <section className="hero">
+          <div className="hero-content">
+            <div className="eyebrow"><span className="eyebrow-dot" />РЕМОНТ КВАРТИР В КЕМЕРОВО</div>
+            <h1>Ремонт квартир<br />под ключ за <span>45 дней</span><br />с фиксированной сметой</h1>
+            <p className="hero-description">
+              Берём на себя все этапы ремонта — от подготовки
+              помещения до финальной уборки. Вы знаете стоимость
+              и сроки ещё до начала работ.
+            </p>
+            <div className="hero-actions">
+              <a href="#contacts" className="button button-primary">Рассчитать мой ремонт <span>↗</span></a>
+              <a href="#services" className="button button-outline">Наши услуги</a>
+            </div>
+            <div className="hero-stats">
+              <div><strong>45</strong><span>дней на ремонт*</span></div>
+              <div><strong>100%</strong><span>прозрачная смета</span></div>
+              <div><strong>1</strong><span>ответственный подрядчик</span></div>
+            </div>
+            <p className="fine-print">*Срок зависит от площади и объёма работ. Условия фиксируются в договоре.</p>
+          </div>
+
+          <div className="hero-visual">
+            <div className="visual-tag">ПРОДУМАННЫЙ РЕМОНТ</div>
+            <div className="visual-room">
+              <div className="room-window"><span /></div>
+              <div className="room-wall" />
+              <div className="room-sofa">
+                <div className="sofa-back" />
+                <div className="sofa-seat" />
+                <div className="sofa-leg left" />
+                <div className="sofa-leg right" />
+              </div>
+              <div className="room-table" />
+              <div className="room-plant"><i /><i /><i /><i /><b /></div>
+              <div className="room-lamp"><i /><b /></div>
+              <div className="room-floor" />
+            </div>
+            <div className="visual-caption">
+              <span>01 / ПОДХОД К РАБОТЕ</span>
+              <strong>Комфорт начинается с качества</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="benefits">
+          <div><span>01</span><strong>Фиксированная смета</strong><small>Без неожиданных доплат</small></div>
+          <div><span>02</span><strong>Договор и сроки</strong><small>Все условия на бумаге</small></div>
+          <div><span>03</span><strong>Контроль качества</strong><small>Проверка каждого этапа</small></div>
+          <div><span>04</span><strong>Один подрядчик</strong><small>От начала до результата</small></div>
+        </section>
+
+        <section className="section services" id="services">
+          <div className="section-heading">
+            <div><div className="eyebrow">ЧТО МЫ ДЕЛАЕМ</div><h2>Ремонт под ваши задачи</h2></div>
+            <p>Подберём формат работ под состояние квартиры, ваши пожелания и бюджет.</p>
+          </div>
+          <div className="service-grid">
+            {services.map((item, index) => (
+              <article className="service-card" key={item.name}>
+                <span className="service-number">0{index + 1}</span>
+                <div className="service-icon">{['⌂', '▧', '✳'][index]}</div>
+                <h3>{item.name}</h3>
+                <p>{item.description}</p>
+                <div className="service-price">от {item.price.toLocaleString('ru-RU')} ₽ <small>/ м²</small></div>
+                <a href="#calculator" onClick={() => setService(index)}>Рассчитать стоимость ↗</a>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="calculator-section" id="calculator">
+          <div className="calculator-info">
+            <div className="eyebrow">ПРЕДВАРИТЕЛЬНЫЙ РАСЧЁТ</div>
+            <h2>Узнайте стоимость вашего ремонта</h2>
+            <p>Выберите тип ремонта и укажите площадь квартиры. Калькулятор покажет ориентировочную стоимость работ.</p>
+            <div className="calculator-note">Итоговая смета рассчитывается после осмотра объекта и согласования объёма работ.</div>
+          </div>
+          <div className="calculator">
+            <label htmlFor="service">Тип ремонта</label>
+            <select id="service" value={service} onChange={(e) => setService(Number(e.target.value))}>
+              {services.map((item, index) => (
+                <option value={index} key={item.name}>{item.name}</option>
+              ))}
+            </select>
+            <div className="area-label">
+              <label htmlFor="area">Площадь квартиры</label>
+              <strong>{area} м²</strong>
+            </div>
+            <input id="area" type="range" min="20" max="150" value={area} onChange={(e) => setArea(Number(e.target.value))} />
+            <div className="range-values"><span>20 м²</span><span>150 м²</span></div>
+            <div className="total">
+              <span>Предварительная стоимость</span>
+              <strong>{total.toLocaleString('ru-RU')} ₽</strong>
+              <small>Без учёта индивидуальных особенностей объекта</small>
+            </div>
+            <a href="#contacts" className="button button-primary full-button">Получить точную смету ↗</a>
+          </div>
+        </section>
+
+        <section className="payment-section" id="payment">
+          <div className="payment-heading">
+            <div>
+              <div className="eyebrow">ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ</div>
+              <h2>Больше возможностей для вашего ремонта</h2>
+            </div>
+            <p>Выберите услугу, которая поможет подготовить квартиру к ремонту.</p>
+          </div>
+
+          <div className="payment-carousel">
+            {extraServices.map((item) => (
+              <article className="payment-card" key={item.number}>
+                <div className="payment-card-top">
+                  <span className="payment-number">{item.number} / 04</span>
+                  <span className="payment-icon">{item.icon}</span>
+                </div>
+                <div className="payment-tag">{item.tag}</div>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                <div className="payment-card-bottom">
+                  <strong>{item.price}</strong>
+                  <small>{item.note}</small>
+                  <a href="#contacts" className="button button-primary full-button">
+                    Оставить заявку ↗
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="payment-carousel-controls">
+            <button
+              type="button"
+              className="carousel-arrow"
+              aria-label="Предыдущая услуга"
+              onClick={() => document.querySelector('.payment-carousel')?.scrollBy({ left: -340, behavior: 'smooth' })}
+            >
+              ←
+            </button>
+            <span>Листайте услуги</span>
+            <button
+              type="button"
+              className="carousel-arrow"
+              aria-label="Следующая услуга"
+              onClick={() => document.querySelector('.payment-carousel')?.scrollBy({ left: 340, behavior: 'smooth' })}
+            >
+              →
+            </button>
+          </div>
+        </section>
+
+        <section className="section reviews" id="reviews">
+          <div className="section-heading">
+            <div><div className="eyebrow">ОТЗЫВЫ</div><h2>Что говорят клиенты</h2></div>
+            <p>Доверие строится на качестве работы и открытом общении.</p>
+          </div>
+          <div className="review-grid">
+            {reviews.map((review, index) => (
+              <article className="review-card" key={review.name}>
+                <div className="stars">★★★★★</div>
+                <p>«{review.text}»</p>
+                <div className="review-author">
+                  <div className="avatar">{review.name[0]}</div>
+                  <div><strong>{review.name}</strong><small>{review.detail}</small></div>
+                  <span>0{index + 1}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p className="demo-warning">Демонстрационные отзывы. Замените их реальными отзывами клиентов перед публикацией.</p>
+        </section>
+
+        <section className="contact-section" id="contacts">
+          <div className="contact-info">
+            <div className="eyebrow">ОБСУДИМ ВАШ ПРОЕКТ</div>
+            <h2>Начнём с бесплатной консультации</h2>
+            <p>Оставьте контакты — обсудим задачу, ответим на вопросы и договоримся о следующем шаге.</p>
+            <div className="contact-detail"><span>⌖</span> Кемерово и ближайшие районы</div>
+            <div className="contact-detail"><span>☎</span> +7 (3842) 00-00-00</div>
+          </div>
+
+          <form className="contact-form" onSubmit={handleSubmit}>
+            <h3>Оставить заявку</h3>
+            <p>Перезвоним и ответим на ваши вопросы.</p>
+            <label htmlFor="name">Ваше имя</label>
+            <input id="name" name="name" type="text" placeholder="Например, Александр" value={name} onChange={(e) => setName(e.target.value)} required />
+            <label htmlFor="phone">Номер телефона</label>
+            <input id="phone" name="phone" type="tel" placeholder="+7 (___) ___-__-__" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            <button type="submit" className="button button-primary full-button" disabled={status === 'sending'}>
+              {status === 'sending' ? 'Отправляем...' : 'Отправить заявку ↗'}
+            </button>
+            {status === 'success' && <p role="status">Заявка отправлена! Мы свяжемся с вами.</p>}
+            {status === 'error' && <p role="alert">Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.</p>}
+            <small>Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</small>
+          </form>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <a href="#" className="logo"><span className="logo-mark">Р</span><span>РЕМОНТ<span className="logo-light">ПРО</span></span></a>
+        <span>© 2026 Ремонт квартир в Кемерово</span>
+        <a href="#contacts">Связаться с нами ↑</a>
+      </footer>
+    </div>
+  )
+}
+
+export default App
