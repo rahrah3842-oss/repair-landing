@@ -1,385 +1,439 @@
 
-import { useState } from 'react';
-import './App.css';
+import { useState } from "react";
+import "./App.css";
 
 const services = [
   {
-    title: 'Натяжные потолки',
-    description: 'Подберём подходящее решение для квартиры, дома или коммерческого помещения.',
+    number: "01",
+    title: "Ремонт квартир",
+    description:
+      "Комплексное обновление пространства — от подготовки помещения до завершающей отделки.",
   },
   {
-    title: 'Слив воды с потолка',
-    description: 'Поможем устранить последствия затопления и восстановить внешний вид потолка.',
+    number: "02",
+    title: "Отделочные работы",
+    description:
+      "Работы со стенами, полом и потолком с вниманием к деталям и качеству исполнения.",
   },
   {
-    title: 'Ремонт потолков',
-    description: 'Диагностика и решение проблем с уже установленными натяжными потолками.',
+    number: "03",
+    title: "Санузлы и кухни",
+    description:
+      "Обновление функциональных помещений с продуманной организацией пространства.",
   },
 ];
 
-const advantages = [
-  'Собственное производство',
-  'Более 6 лет опыта',
-  'Гарантия на работы и материалы',
-  'Профессиональное оборудование',
-  'Аккуратная работа и чистота на объекте',
-  'Сертифицированные полотна',
+
+const stages = [
+  [
+    "01",
+    "Обсуждаем ваш проект",
+    "Вы рассказываете о своих пожеланиях, а мы помогаем определить объём работ и понять, с чего начать."
+  ],
+  [
+    "02",
+    "Осмотр объекта",
+    "Знакомимся с помещением, оцениваем его особенности и определяем объём предстоящих работ."
+  ],
+  [
+    "03",
+    "Планирование ремонта",
+    "Обсуждаем состав работ, детали проекта и согласовываем дальнейшие условия сотрудничества."
+  ],
+  [
+    "04",
+    "Реализация проекта",
+    "Приступаем к выполнению согласованных работ и воплощаем ваши идеи в готовое пространство."
+  ],
 ];
 
-function formatPhone(value) {
-  const digits = value.replace(/\D/g, '');
-  let normalized = digits;
+function App() {
+  const [formSent, setFormSent] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  if (digits.startsWith('8')) normalized = '7' + digits.slice(1);
-  if (!digits.startsWith('7') && digits.length > 0) normalized = '7' + digits;
-
-  const d = normalized.slice(1, 11);
-  let result = '+7';
-
-  if (d.length > 0) result += ' (' + d.slice(0, 3);
-  if (d.length >= 3) result += ')';
-  if (d.length > 3) result += ' ' + d.slice(3, 6);
-  if (d.length > 6) result += '-' + d.slice(6, 8);
-  if (d.length > 8) result += '-' + d.slice(8, 10);
-
-  return result;
-}
-
-export default function App() {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [area, setArea] = useState('');
-  const [service, setService] = useState('Натяжной потолок');
-  const [details, setDetails] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [status, setStatus] = useState('idle');
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!consent) {
-      setStatus('consent');
-      return;
-    }
-
-    const requestData = {
-      name,
-      phone,
-      service: `${service}${details ? '. Пожелания: ' + details : ''}`,
-      area: area ? Number(area) : '',
-      price: 'Уточнить после замера',
-    };
-
-    setStatus('loading');
-
-    const formData = new FormData();
-    formData.append('Имя', name);
-    formData.append('Телефон', phone);
-    formData.append('Услуга', requestData.service);
-    formData.append('Площадь', area || 'Не указана');
-    formData.append('Стоимость', 'Уточнить после замера');
-    formData.append('_subject', 'Новая заявка с сайта CREDO');
-
-    try {
-      const results = await Promise.allSettled([
-        fetch('https://formspree.io/f/mjyrkjjp', {
-          method: 'POST',
-          body: formData,
-          headers: { Accept: 'application/json' },
-        }),
-        fetch('/api/telegram', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestData),
-        }),
-        fetch('/api/sheets', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestData),
-        }),
-      ]);
-
-      const formspreeOk =
-        results[0].status === 'fulfilled' && results[0].value.ok;
-      const telegramOk =
-        results[1].status === 'fulfilled' && results[1].value.ok;
-      const sheetsOk =
-        results[2].status === 'fulfilled' && results[2].value.ok;
-
-      if (formspreeOk || telegramOk || sheetsOk) {
-        setStatus('success');
-        setName('');
-        setPhone('');
-        setArea('');
-        setDetails('');
-        setConsent(false);
-      } else {
-        setStatus('error');
-      }
-    } catch {
-      setStatus('error');
-    }
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setFormSent(true);
   };
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
-    <div className="app">
+    <div className="site">
       <header className="header">
-        <a className="logo" href="#home">
-          CREDO<span>.</span>
-          <small>НАТЯЖНЫЕ ПОТОЛКИ</small>
-        </a>
+        <div className="container header-inner">
+          <a className="logo" href="#home" onClick={closeMenu}>
+            <span className="logo-mark">Р</span>
+            <span>
+              <strong>РЕМОНТ</strong>
+              <small>ПОД КЛЮЧ</small>
+            </span>
+          </a>
 
-        <nav className="nav">
-          <a href="#services">Услуги</a>
-          <a href="#advantages">Преимущества</a>
-          <a href="#portfolio">Работы</a>
-          <a href="#contacts">Контакты</a>
-        </nav>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label="Открыть меню"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
 
-        <a className="header-phone" href="tel:+79963314266">
-          +7 (996) 331-42-66
-        </a>
+          <nav className={`nav ${menuOpen ? "nav-open" : ""}`}>
+            <a href="#services" onClick={closeMenu}>Услуги</a>
+            <a href="#about" onClick={closeMenu}>О подходе</a>
+            <a href="#portfolio" onClick={closeMenu}>Примеры интерьеров</a>
+            <a href="#stages" onClick={closeMenu}>Этапы работы</a>
+          </nav>
+
+          <a className="button button-outline header-button" href="#request">
+            Обсудить проект
+          </a>
+        </div>
       </header>
 
       <main>
         <section className="hero" id="home">
-          <div className="hero-content">
-            <span className="eyebrow">СОБСТВЕННОЕ ПРОИЗВОДСТВО · КЕМЕРОВО</span>
-            <h1>
-              Натяжные потолки
-              <br />
-              <span>от мастеров</span>
-              <br />
-              без посредников
-            </h1>
-            <p>
-              Изготовление и установка натяжных потолков.
-              Поможем подобрать решение под ваше помещение и рассчитать стоимость.
-            </p>
+          <div className="container hero-inner">
+            <div className="hero-content">
+              <div className="eyebrow">
+                <span className="eyebrow-line" />
+                РЕМОНТ И ОТДЕЛКА ПОМЕЩЕНИЙ
+              </div>
 
-            <div className="hero-actions">
-              <a className="btn btn-primary" href="#request">
-                Рассчитать стоимость
-              </a>
-              <a className="btn btn-outline" href="tel:+79963314266">
-                Позвонить
-              </a>
+              <h1>
+                Пространство
+                <br />
+                <span>для жизни</span>
+              </h1>
+
+              <p className="hero-subtitle">
+                От идеи до готового интерьера
+              </p>
+
+              <p className="hero-description">
+                Помогаем преобразить пространство и воплотить ваши
+                представления об уютном и функциональном интерьере.
+              </p>
+
+              <div className="hero-actions">
+                <a className="button button-primary" href="#request">
+                  Обсудить ремонт <span>↗</span>
+                </a>
+                <a className="text-link" href="#services">
+                  Наши услуги <span>↓</span>
+                </a>
+              </div>
+
+              <div className="hero-location">
+                <span className="location-dot" />
+                Работаем в Кемерово
+              </div>
             </div>
 
-            <div className="hero-note">
-              <span>Бесплатный замер</span>
-              <span>Более 6 лет опыта</span>
+            <div className="hero-visual">
+              <img
+                src="/hero-demo.jpg"
+                alt="Современный интерьер — пример оформления пространства"
+              />
+              <div className="hero-image-caption">
+                <span>ПРОСТРАНСТВО</span>
+                <strong>С характером</strong>
+              </div>
+              <div className="hero-side-note">INTERIOR & RENOVATION</div>
             </div>
           </div>
+          <div className="hero-bottom-line">
+            <span>ПРОДУМАННЫЙ ПОДХОД</span>
+            <span>ВНИМАНИЕ К ДЕТАЛЯМ</span>
+            <span>КОМФОРТ В КАЖДОМ МЕТРЕ</span>
+          </div>
+        </section>
 
-          <div className="hero-visual">
-            <div className="visual-card">
-              <div className="ceiling-scene">
-                <div className="ceiling-light" />
-                <div className="ceiling-wall" />
-                <div className="ceiling-floor" />
+        <section className="advantages">
+          <div className="container advantages-grid">
+            <article className="advantage-card">
+              <span className="advantage-number">01</span>
+              <h3>Индивидуальный подход</h3>
+              <p>Учитываем задачи и пожелания владельца помещения.</p>
+            </article>
+            <article className="advantage-card">
+              <span className="advantage-number">02</span>
+              <h3>Продуманная организация</h3>
+              <p>Последовательно разбираем задачи и этапы ремонта.</p>
+            </article>
+            <article className="advantage-card">
+              <span className="advantage-number">03</span>
+              <h3>Внимание к деталям</h3>
+              <p>Стараемся учитывать не только внешний вид, но и удобство.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="section services-section" id="services">
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">
+                  <span className="eyebrow-line" />
+                  ЧТО МЫ ПРЕДЛАГАЕМ
+                </div>
+                <h2>Услуги</h2>
               </div>
-              <div className="visual-caption">
-                <span>ПРОФЕССИОНАЛЬНЫЙ МОНТАЖ</span>
-                <strong>Комфорт начинается с деталей</strong>
-              </div>
+              <p>
+                Основные направления работ. Состав и объём услуг
+                обсуждаются индивидуально.
+              </p>
+            </div>
+
+            <div className="services-grid">
+              {services.map((service) => (
+                <article className="service-card" key={service.number}>
+                  <span className="service-number">{service.number}</span>
+                  <div className="service-card-bottom">
+                    <h3>{service.title}</h3>
+                    <p>{service.description}</p>
+                    <a href="#request" className="card-link">
+                      Обсудить задачу <span>↗</span>
+                    </a>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="advantages section" id="advantages">
-          <div className="section-heading">
-            <span className="eyebrow">ПОЧЕМУ CREDO</span>
-            <h2>Работаем на результат</h2>
-            <p>Практичный подход, качественные материалы и внимание к деталям.</p>
-          </div>
+        <section className="about-section" id="about">
+          <div className="container about-grid">
+            <div className="about-visual">
+              <img
+                src="/about-demo.jpg"
+                alt="Пример современного оформления интерьера"
+              />
+              <span className="about-image-label">INTERIOR CONCEPT</span>
+            </div>
 
-          <div className="advantages-grid">
-            {advantages.map((item, index) => (
-              <div className="advantage-card" key={item}>
-                <span className="advantage-number">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <strong>{item}</strong>
+            <div className="about-content">
+              <div className="eyebrow">
+                <span className="eyebrow-line" />
+                НАШ ПОДХОД
               </div>
-            ))}
+              <h2>
+                Ремонт начинается
+                <br />
+                <span>с понимания</span>
+              </h2>
+              <p>
+                У каждого пространства своя задача. Для кого-то важна
+                функциональность, для кого-то — атмосфера и эстетика.
+                Поэтому важно сначала разобраться в ваших ожиданиях,
+                а затем переходить к реализации.
+              </p>
+              <a className="button button-primary" href="#request">
+                Обсудить ваш проект <span>↗</span>
+              </a>
+            </div>
           </div>
         </section>
 
-        <section className="services section" id="services">
-          <div className="section-heading">
-            <span className="eyebrow">ЧТО МЫ ДЕЛАЕМ</span>
-            <h2>Наши услуги</h2>
-            <p>Основные направления работы CREDO.</p>
-          </div>
+        <section className="section portfolio-section" id="portfolio">
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">
+                  <span className="eyebrow-line" />
+                  ВИЗУАЛЬНОЕ НАПРАВЛЕНИЕ
+                </div>
+                <h2>Примеры интерьеров</h2>
+              </div>
+              <p>
+                Иллюстрации для демонстрации возможного стиля оформления.
+                Это не фотографии выполненных компанией объектов.
+              </p>
+            </div>
 
-          <div className="services-grid">
-            {services.map((item, index) => (
-              <article className="service-card" key={item.title}>
-                <span className="service-number">0{index + 1}</span>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                <a href="#request">Узнать подробнее ↗</a>
+            <div className="portfolio-grid">
+              <article className="portfolio-card portfolio-card-large">
+                <img
+                  src="/images/portfolio-01.webp"
+                  alt="Пример современного интерьера гостиной"
+                />
+                <div className="portfolio-caption">
+                  <span>01 / LIVING SPACE</span>
+                  <strong>Гостиная</strong>
+                </div>
               </article>
-            ))}
+
+              <article className="portfolio-card">
+                <img
+                  src="/images/portfolio-02.webp"
+                  alt="Пример современного оформления интерьера"
+                />
+                <div className="portfolio-caption">
+                  <span>02 / INTERIOR</span>
+                  <strong>Современное пространство</strong>
+                </div>
+              </article>
+            </div>
+
+            <p className="portfolio-disclaimer">
+              Изображения представлены как визуальные примеры, а не как
+              подтверждённое портфолио компании.
+            </p>
           </div>
         </section>
 
-        <section className="portfolio section" id="portfolio">
-          <div className="section-heading">
-            <span className="eyebrow">ПОРТФОЛИО</span>
-            <h2>Результат в деталях</h2>
-            <p>
-              Здесь будет представлена галерея реальных объектов CREDO.
-              Фотографии добавим после согласования с компанией.
-            </p>
+        <section className="calculator-section">
+          <div className="container calculator-inner">
+            <div>
+              <div className="eyebrow">
+                <span className="eyebrow-line" />
+                ПЕРВЫЙ ШАГ
+              </div>
+              <h2>Расскажите о своей задаче</h2>
+              <p>
+                Опишите помещение и пожелания. Обсудим возможный формат
+                сотрудничества и дальнейшие шаги.
+              </p>
+            </div>
+            <a className="button button-light" href="#request">
+              Обсудить проект <span>↗</span>
+            </a>
           </div>
+        </section>
 
-          <div className="portfolio-placeholder">
-            <div className="portfolio-placeholder-inner">
-              <span>01 / ПОРТФОЛИО CREDO</span>
-              <strong>Ваши реальные работы</strong>
-              <p>Фотографии завершённых объектов можно разместить здесь.</p>
+        <section className="section stages-section" id="stages">
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">
+                  <span className="eyebrow-line" />
+                  ПОНЯТНЫЙ ПРОЦЕСС
+                </div>
+                <h2>Этапы работы</h2>
+              </div>
+              <p>
+                Последовательность взаимодействия — от первого обращения
+                до выполнения согласованных работ.
+              </p>
+            </div>
+
+            <div className="stages-list">
+              {stages.map(([number, title, description]) => (
+                <article className="stage-item" key={number}>
+                  <span className="stage-number">{number}</span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <span className="stage-arrow">↗</span>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="request-section section" id="request">
-          <div className="request-info">
-            <span className="eyebrow">БЕСПЛАТНЫЙ ЗАМЕР</span>
-            <h2>Давайте рассчитаем ваш потолок</h2>
-            <p>
-              Оставьте контакты и краткую информацию о помещении.
-              Специалист свяжется с вами для уточнения деталей.
-            </p>
-            <div className="request-points">
-              <span>01 — Обсудим ваши пожелания</span>
-              <span>02 — Согласуем удобное время замера</span>
-              <span>03 — Рассчитаем стоимость</span>
+        <section className="request-section" id="request">
+          <div className="container request-grid">
+            <div className="request-content">
+              <div className="eyebrow">
+                <span className="eyebrow-line" />
+                СВЯЖИТЕСЬ С НАМИ
+              </div>
+              <h2>
+                Давайте обсудим
+                <br />
+                <span>ваш ремонт</span>
+              </h2>
+              <p>
+                Оставьте контактные данные и кратко опишите задачу.
+                На этом демонстрационном сайте отправка формы отключена.
+              </p>
+              <div className="request-note">
+                <span className="location-dot" />
+                Кемерово
+              </div>
             </div>
-          </div>
 
-          <form className="request-form" onSubmit={handleSubmit}>
-            <h3>Заявка на замер</h3>
+            <div className="request-form-wrap">
+              {formSent ? (
+                <div className="form-success">
+                  <span className="success-icon">✓</span>
+                  <h3>Демонстрация завершена</h3>
+                  <p>
+                    Форма работает в режиме предпросмотра.
+                    Данные не отправлялись.
+                  </p>
+                  <button
+                    className="button button-primary"
+                    onClick={() => setFormSent(false)}
+                    type="button"
+                  >
+                    Вернуться к форме
+                  </button>
+                </div>
+              ) : (
+                <form className="request-form" onSubmit={handleSubmit}>
+                  <h3>Расскажите о проекте</h3>
 
-            <label>
-              Ваше имя
-              <input
-                type="text"
-                placeholder="Как к вам обращаться?"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </label>
+                  <label htmlFor="client-name">Ваше имя</label>
+                  <input
+                    id="client-name"
+                    name="name"
+                    type="text"
+                    placeholder="Как к вам обращаться?"
+                    required
+                  />
 
-            <label>
-              Номер телефона
-              <input
-                type="tel"
-                placeholder="+7 (___) ___-__-__"
-                value={phone}
-                onChange={(e) => setPhone(formatPhone(e.target.value))}
-                required
-              />
-            </label>
+                  <label htmlFor="client-phone">Телефон</label>
+                  <input
+                    id="client-phone"
+                    name="phone"
+                    type="tel"
+                    placeholder="+7 (___) ___-__-__"
+                    required
+                  />
 
-            <label>
-              Тип услуги
-              <select value={service} onChange={(e) => setService(e.target.value)}>
-                <option>Натяжной потолок</option>
-                <option>Слив воды с потолка</option>
-                <option>Ремонт потолка</option>
-                <option>Консультация</option>
-              </select>
-            </label>
+                  <label htmlFor="client-message">Что планируете?</label>
+                  <textarea
+                    id="client-message"
+                    name="message"
+                    rows="4"
+                    placeholder="Например: ремонт квартиры, отделка кухни..."
+                  />
 
-            <label>
-              Примерная площадь, м²
-              <input
-                type="number"
-                min="1"
-                max="1000"
-                placeholder="Например, 18"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-              />
-            </label>
+                  <button className="button button-primary form-submit" type="submit">
+                    Посмотреть отправку <span>↗</span>
+                  </button>
 
-            <label>
-              Пожелания и детали
-              <textarea
-                placeholder="Например: матовый потолок, точечное освещение..."
-                value={details}
-                onChange={(e) => setDetails(e.target.value)}
-                rows="3"
-              />
-            </label>
-
-            <label className="consent-label">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              <span>Согласен на обработку персональных данных</span>
-            </label>
-
-            {status === 'consent' && (
-              <p className="form-error">Необходимо согласие на обработку данных.</p>
-            )}
-            {status === 'success' && (
-              <p className="form-success">
-                Заявка отправлена. Специалист свяжется с вами.
-              </p>
-            )}
-            {status === 'error' && (
-              <p className="form-error">
-                Не удалось отправить заявку. Попробуйте позвонить нам.
-              </p>
-            )}
-
-            <button
-              className="btn btn-primary submit-btn"
-              type="submit"
-              disabled={status === 'loading'}
-            >
-              {status === 'loading' ? 'Отправляем...' : 'Отправить заявку'}
-            </button>
-
-            <small className="form-footnote">
-              Предварительная стоимость уточняется после замера.
-            </small>
-          </form>
-        </section>
-
-        <section className="contacts section" id="contacts">
-          <div>
-            <span className="eyebrow">СВЯЗАТЬСЯ С НАМИ</span>
-            <h2>Обсудим ваш проект?</h2>
-            <p>Позвоните или напишите — ответим на вопросы и договоримся о замере.</p>
-          </div>
-
-          <div className="contact-details">
-            <a href="tel:+79963314266">+7 (996) 331-42-66</a>
-            <a href="https://vk.ru/credopotolok" target="_blank" rel="noreferrer">
-              ВКонтакте ↗
-            </a>
-            <a href="https://t.me/Antony_Top" target="_blank" rel="noreferrer">
-              Telegram ↗
-            </a>
-            <span>г. Кемерово, ул. Логовая, 6</span>
+                  <p className="form-disclaimer">
+                    Демо-форма. Введённые данные не сохраняются и
+                    не отправляются.
+                  </p>
+                </form>
+              )}
+            </div>
           </div>
         </section>
       </main>
 
       <footer className="footer">
-        <a className="logo" href="#home">
-          CREDO<span>.</span>
-          <small>НАТЯЖНЫЕ ПОТОЛКИ</small>
-        </a>
-        <span>Демонстрационная версия сайта. Не является официальным сайтом компании.</span>
+        <div className="container footer-inner">
+          <a className="logo footer-logo" href="#home">
+            <span className="logo-mark">Р</span>
+            <span>
+              <strong>РЕМОНТ</strong>
+              <small>ПОД КЛЮЧ</small>
+            </span>
+          </a>
+          <p>Ремонт и отделка помещений · Кемерово</p>
+          <a href="#home" className="footer-top">Наверх ↑</a>
+        </div>
+        <div className="container footer-bottom">
+          <span>© 2026</span>
+          <span>Демонстрационная версия сайта</span>
+        </div>
       </footer>
     </div>
   );
 }
+
+export default App;
