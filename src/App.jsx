@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from "react";
 import "./App.css";
 
@@ -23,40 +23,81 @@ const services = [
   },
 ];
 
-
 const stages = [
   [
     "01",
     "Обсуждаем ваш проект",
-    "Вы рассказываете о своих пожеланиях, а мы помогаем определить объём работ и понять, с чего начать."
+    "Вы рассказываете о своих пожеланиях, а мы помогаем определить объём работ и понять, с чего начать.",
   ],
   [
     "02",
     "Осмотр объекта",
-    "Знакомимся с помещением, оцениваем его особенности и определяем объём предстоящих работ."
+    "Знакомимся с помещением, оцениваем его особенности и определяем объём предстоящих работ.",
   ],
   [
     "03",
     "Планирование ремонта",
-    "Обсуждаем состав работ, детали проекта и согласовываем дальнейшие условия сотрудничества."
+    "Обсуждаем состав работ, детали проекта и согласовываем дальнейшие условия сотрудничества.",
   ],
   [
     "04",
     "Реализация проекта",
-    "Приступаем к выполнению согласованных работ и воплощаем ваши идеи в готовое пространство."
+    "Приступаем к выполнению согласованных работ и воплощаем ваши идеи в готовое пространство.",
   ],
 ];
 
 function App() {
   const [formSent, setFormSent] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setFormSent(true);
-  };
+  const [formLoading, setFormLoading] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const closeMenu = () => setMenuOpen(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (formLoading) return;
+
+    setFormLoading(true);
+    setFormError("");
+
+    const formData = new FormData(event.currentTarget);
+
+    const data = {
+      name: formData.get("name")?.trim(),
+      phone: formData.get("phone")?.trim(),
+      service: formData.get("service"),
+      area: formData.get("area") || "",
+      price: "",
+    };
+
+    try {
+      const response = await fetch("/api/sheets", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Не удалось отправить заявку"
+        );
+      }
+
+      setFormSent(true);
+    } catch (error) {
+      setFormError(
+        error.message || "Ошибка отправки. Попробуйте ещё раз."
+      );
+    } finally {
+      setFormLoading(false);
+    }
+  };
 
   return (
     <div className="site">
@@ -140,9 +181,12 @@ function App() {
                 <span>ПРОСТРАНСТВО</span>
                 <strong>С характером</strong>
               </div>
-              <div className="hero-side-note">INTERIOR & RENOVATION</div>
+              <div className="hero-side-note">
+                INTERIOR & RENOVATION
+              </div>
             </div>
           </div>
+
           <div className="hero-bottom-line">
             <span>ПРОДУМАННЫЙ ПОДХОД</span>
             <span>ВНИМАНИЕ К ДЕТАЛЯМ</span>
@@ -157,11 +201,13 @@ function App() {
               <h3>Индивидуальный подход</h3>
               <p>Учитываем задачи и пожелания владельца помещения.</p>
             </article>
+
             <article className="advantage-card">
               <span className="advantage-number">02</span>
               <h3>Продуманная организация</h3>
               <p>Последовательно разбираем задачи и этапы ремонта.</p>
             </article>
+
             <article className="advantage-card">
               <span className="advantage-number">03</span>
               <h3>Внимание к деталям</h3>
@@ -180,6 +226,7 @@ function App() {
                 </div>
                 <h2>Услуги</h2>
               </div>
+
               <p>
                 Основные направления работ. Состав и объём услуг
                 обсуждаются индивидуально.
@@ -210,7 +257,9 @@ function App() {
                 src="/about-demo.jpg"
                 alt="Пример современного оформления интерьера"
               />
-              <span className="about-image-label">INTERIOR CONCEPT</span>
+              <span className="about-image-label">
+                INTERIOR CONCEPT
+              </span>
             </div>
 
             <div className="about-content">
@@ -218,17 +267,20 @@ function App() {
                 <span className="eyebrow-line" />
                 НАШ ПОДХОД
               </div>
+
               <h2>
                 Ремонт начинается
                 <br />
                 <span>с понимания</span>
               </h2>
+
               <p>
                 У каждого пространства своя задача. Для кого-то важна
                 функциональность, для кого-то — атмосфера и эстетика.
                 Поэтому важно сначала разобраться в ваших ожиданиях,
                 а затем переходить к реализации.
               </p>
+
               <a className="button button-primary" href="#request">
                 Обсудить ваш проект <span>↗</span>
               </a>
@@ -246,6 +298,7 @@ function App() {
                 </div>
                 <h2>Примеры интерьеров</h2>
               </div>
+
               <p>
                 Иллюстрации для демонстрации возможного стиля оформления.
                 Это не фотографии выполненных компанией объектов.
@@ -290,12 +343,15 @@ function App() {
                 <span className="eyebrow-line" />
                 ПЕРВЫЙ ШАГ
               </div>
+
               <h2>Расскажите о своей задаче</h2>
+
               <p>
                 Опишите помещение и пожелания. Обсудим возможный формат
                 сотрудничества и дальнейшие шаги.
               </p>
             </div>
+
             <a className="button button-light" href="#request">
               Обсудить проект <span>↗</span>
             </a>
@@ -312,6 +368,7 @@ function App() {
                 </div>
                 <h2>Этапы работы</h2>
               </div>
+
               <p>
                 Последовательность взаимодействия — от первого обращения
                 до выполнения согласованных работ.
@@ -338,15 +395,18 @@ function App() {
                 <span className="eyebrow-line" />
                 СВЯЖИТЕСЬ С НАМИ
               </div>
+
               <h2>
                 Давайте обсудим
                 <br />
                 <span>ваш ремонт</span>
               </h2>
+
               <p>
-                Оставьте контактные данные и кратко опишите задачу.
-                На этом демонстрационном сайте отправка формы отключена.
+                Оставьте контактные данные и выберите направление работ.
+                Мы сможем обсудить вашу задачу.
               </p>
+
               <div className="request-note">
                 <span className="location-dot" />
                 Кемерово
@@ -357,10 +417,9 @@ function App() {
               {formSent ? (
                 <div className="form-success">
                   <span className="success-icon">✓</span>
-                  <h3>Демонстрация завершена</h3>
+                  <h3>Заявка отправлена</h3>
                   <p>
-                    Форма работает в режиме предпросмотра.
-                    Данные не отправлялись.
+                    Мы получили вашу заявку и скоро свяжемся с вами.
                   </p>
                   <button
                     className="button button-primary"
@@ -371,7 +430,10 @@ function App() {
                   </button>
                 </div>
               ) : (
-                <form className="request-form" onSubmit={handleSubmit}>
+                <form
+                  className="request-form"
+                  onSubmit={handleSubmit}
+                >
                   <h3>Расскажите о проекте</h3>
 
                   <label htmlFor="client-name">Ваше имя</label>
@@ -392,21 +454,60 @@ function App() {
                     required
                   />
 
-                  <label htmlFor="client-message">Что планируете?</label>
-                  <textarea
-                    id="client-message"
-                    name="message"
-                    rows="4"
-                    placeholder="Например: ремонт квартиры, отделка кухни..."
+                  <label htmlFor="client-service">
+                    Какая услуга вас интересует?
+                  </label>
+                  <select
+                    id="client-service"
+                    name="service"
+                    required
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      Выберите услугу
+                    </option>
+                    <option value="Ремонт квартир">
+                      Ремонт квартир
+                    </option>
+                    <option value="Отделочные работы">
+                      Отделочные работы
+                    </option>
+                    <option value="Санузлы и кухни">
+                      Санузлы и кухни
+                    </option>
+                  </select>
+
+                  <label htmlFor="client-area">
+                    Площадь помещения, м²
+                  </label>
+                  <input
+                    id="client-area"
+                    name="area"
+                    type="number"
+                    min="1"
+                    placeholder="Например, 55"
                   />
 
-                  <button className="button button-primary form-submit" type="submit">
-                    Посмотреть отправку <span>↗</span>
+                  {formError && (
+                    <p className="form-error" role="alert">
+                      {formError}
+                    </p>
+                  )}
+
+                  <button
+                    className="button button-primary form-submit"
+                    type="submit"
+                    disabled={formLoading}
+                  >
+                    {formLoading
+                      ? "Отправляем..."
+                      : "Отправить заявку"}
+                    {!formLoading && <span>↗</span>}
                   </button>
 
                   <p className="form-disclaimer">
-                    Демо-форма. Введённые данные не сохраняются и
-                    не отправляются.
+                    Нажимая кнопку, вы отправляете заявку
+                    на предварительное обсуждение ремонта.
                   </p>
                 </form>
               )}
@@ -424,12 +525,12 @@ function App() {
               <small>ПОД КЛЮЧ</small>
             </span>
           </a>
+
           <p>Ремонт и отделка помещений · Кемерово</p>
-          <a href="#home" className="footer-top">Наверх ↑</a>
-        </div>
-        <div className="container footer-bottom">
-          <span>© 2026</span>
-          <span>Демонстрационная версия сайта</span>
+
+          <a href="#home" className="footer-link">
+            Наверх ↑
+          </a>
         </div>
       </footer>
     </div>
@@ -437,3 +538,4 @@ function App() {
 }
 
 export default App;
+
